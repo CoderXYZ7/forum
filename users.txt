@@ -1,0 +1,10 @@
+daniele:danipsw
+utente1:ute1psw
+anonimo:anmspsw
+secure:secure
+admin:password
+lima:3i4fu3
+delta:467fr8
+sierra:3fh93n
+foxtrot:xgt635
+tango:48hcfh
