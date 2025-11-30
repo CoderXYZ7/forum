@@ -1,25 +1,35 @@
 <?php
+require_once 'db.php';
 session_start();
 
+if (isset($_SESSION["logged_in"]) && $_SESSION["logged_in"] === true) {
+    header("Location: chat.php");
+    exit;
+}
+
+$error = '';
+
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
-    $username = $_POST["username"];
+    $username = trim($_POST["username"]);
     $password = $_POST["password"];
 
-    // Read credentials from the users.txt file
-    $users = file("users.txt", FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+    if (empty($username) || empty($password)) {
+        $error = "Please fill in all fields.";
+    } else {
+        $stmt = $db->prepare("SELECT id, username, password FROM users WHERE username = :username");
+        $stmt->execute([':username' => $username]);
+        $user = $stmt->fetch(PDO::FETCH_ASSOC);
 
-    // Verify user credentials
-    foreach ($users as $user) {
-        list($storedUsername, $storedPassword) = explode(":", $user);
-        if ($username == $storedUsername && $password == $storedPassword) {
+        if ($user && password_verify($password, $user['password'])) {
             $_SESSION["logged_in"] = true;
-            $_SESSION["username"] = $username; // Store the username in the session
+            $_SESSION["user_id"] = $user['id'];
+            $_SESSION["username"] = $user['username'];
             header("Location: chat.php");
             exit;
+        } else {
+            $error = "Invalid username or password.";
         }
     }
-
-    $error = "Invalid username or password.";
 }
 ?>
 
@@ -37,19 +47,9 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             <h1>Login</h1>
         </header>
         <div class="chat-container">
-            <?php
-            if (isset($_POST['login'])) {
-                $username = $_POST['username'];
-                $password = $_POST['password'];
-
-                // Simple authentication check
-                if ($username === 'admin' && $password === 'password') {
-                    echo '<p class="success">Login successful!</p>';
-                } else {
-                    echo '<p class="error">Invalid username or password.</p>';
-                }
-            }
-            ?>
+            <?php if ($error): ?>
+                <p class="error"><?php echo htmlspecialchars($error); ?></p>
+            <?php endif; ?>
             <form action="login.php" method="post">
                 <div class="chat-input">
                     <label for="username">Username:</label>
@@ -59,9 +59,9 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                     <label for="password">Password:</label>
                     <input type="password" name="password" id="password" class="input-box" required>
                 </div>
-                <button type="submit" name="login" class="btn btn-send">Login</button>
+                <button type="submit" class="btn btn-send">Login</button>
             </form>
-            <p>Non hai un account? <a href="register.php">Registrati</a></p>
+            <p>Don't have an account? <a href="register.php">Register</a></p>
         </div>
     </div>
 </body>

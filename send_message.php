@@ -1,34 +1,30 @@
 <?php
+require_once 'db.php';
 session_start();
 
 if (!isset($_SESSION["logged_in"]) || $_SESSION["logged_in"] !== true) {
-    die("Accesso non autorizzato.");
+    http_response_code(403);
+    echo json_encode(['error' => 'Unauthorized']);
+    exit;
 }
 
-$nickname = $_SESSION["username"];
-$content = $_POST["content"];
+header('Content-Type: application/json');
 
-// Connessione al database
-$servername = "tmhome.tplinkdns.com";
-$username = "chatuser";
-$password = "chatpsw";
-$dbname = "chat";
-$port = "11506";
-$conn = new mysqli($servername, $username, $password, $dbname, $port);
+if ($_SERVER["REQUEST_METHOD"] == "POST") {
+    $content = trim($_POST["content"]);
+    $username = $_SESSION["username"];
 
-// Verifica della connessione
-if ($conn->connect_error) {
-    die("Connessione fallita: " . $conn->connect_error);
+    if (!empty($content)) {
+        try {
+            $stmt = $db->prepare("INSERT INTO messages (username, content) VALUES (:username, :content)");
+            $stmt->execute([':username' => $username, ':content' => $content]);
+            echo json_encode(['success' => true]);
+        } catch (PDOException $e) {
+            http_response_code(500);
+            echo json_encode(['error' => 'Database error']);
+        }
+    } else {
+        echo json_encode(['error' => 'Empty message']);
+    }
 }
-
-$sql = "INSERT INTO chat1 (content, nickname, time) VALUES ('$content', '$nickname', NOW())";
-
-if ($conn->query($sql) === TRUE) {
-    echo "Messaggio inviato correttamente.";
-} else {
-    echo "Errore: " . $sql . "<br>" . $conn->error;
-}
-
-// Chiudi la connessione
-$conn->close();
 ?>

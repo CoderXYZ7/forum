@@ -1,36 +1,64 @@
-$(document).ready(function() {
-    // Funzione per recuperare i messaggi dal server
-    function getMessages() {
-        $.ajax({
-            url: 'get_messages.php',
-            type: 'GET',
-            success: function(data) {
-                $('.chat-messages').html(data);
-            }
-        });
+document.addEventListener('DOMContentLoaded', function() {
+    const chatMessages = document.querySelector('.chat-messages');
+    const form = document.querySelector('form');
+    const contentInput = document.getElementById('content');
+
+    function escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
     }
 
-    // Recupera i messaggi iniziali
+    function getMessages() {
+        fetch('get_messages.php')
+            .then(response => response.json())
+            .then(data => {
+                if (data.error) return;
+                
+                chatMessages.innerHTML = '';
+                data.forEach(msg => {
+                    const div = document.createElement('div');
+                    div.className = 'message';
+                    div.innerHTML = `
+                        <span class='nickname'>${escapeHtml(msg.username)}:</span>
+                        <span class='content'>${escapeHtml(msg.content)}</span>
+                        <br>
+                        <span class='time'>${msg.timestamp}</span>
+                    `;
+                    chatMessages.appendChild(div);
+                });
+                // Scroll to bottom
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+            })
+            .catch(error => console.error('Error fetching messages:', error));
+    }
+
+    // Initial load
     getMessages();
 
-    // Invia un nuovo messaggio senza ricaricare la pagina
-    $('form').submit(function(event) {
-        event.preventDefault(); // Previene il comportamento predefinito del submit del form
-        var nickname = '<?php echo $nickname; ?>';
-        var content = $('#content').val();
-        $.ajax({
-            url: 'send_message.php',
-            type: 'POST',
-            data: {nickname: nickname, content: content},
-            success: function(response) {
-                // Pulisci il campo del messaggio
-                $('#content').val('');
-                // Aggiorna i messaggi
+    // Send message
+    form.addEventListener('submit', function(event) {
+        event.preventDefault();
+        const content = contentInput.value.trim();
+        if (!content) return;
+
+        const formData = new FormData();
+        formData.append('content', content);
+
+        fetch('send_message.php', {
+            method: 'POST',
+            body: formData
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                contentInput.value = '';
                 getMessages();
             }
-        });
+        })
+        .catch(error => console.error('Error sending message:', error));
     });
 
-    // Aggiorna i messaggi ogni 5 secondi
-    setInterval(getMessages, 5000);
+    // Poll every 3 seconds
+    setInterval(getMessages, 3000);
 });

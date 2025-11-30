@@ -1,141 +1,112 @@
+<?php
+require_once 'db.php';
+session_start();
+
+// Check if user is logged in and is admin
+if (!isset($_SESSION["logged_in"]) || $_SESSION["logged_in"] !== true || $_SESSION["username"] !== 'admin') {
+    die("Access denied. Admins only.");
+}
+
+$message = '';
+
+if ($_SERVER["REQUEST_METHOD"] === "POST") {
+    if (isset($_POST["delete"])) {
+        $id = $_POST["id"];
+        $stmt = $db->prepare("DELETE FROM messages WHERE id = :id");
+        if ($stmt->execute([':id' => $id])) {
+            $message = "Message deleted successfully.";
+        } else {
+            $message = "Error deleting message.";
+        }
+    } elseif (isset($_POST["edit"])) {
+        $id = $_POST["id"];
+        $new_content = trim($_POST["new_content"]);
+        if (!empty($new_content)) {
+            $stmt = $db->prepare("UPDATE messages SET content = :content WHERE id = :id");
+            if ($stmt->execute([':content' => $new_content, ':id' => $id])) {
+                $message = "Message updated successfully.";
+            } else {
+                $message = "Error updating message.";
+            }
+        }
+    }
+}
+
+$stmt = $db->query("SELECT * FROM messages ORDER BY timestamp DESC");
+$messages = $stmt->fetchAll(PDO::FETCH_ASSOC);
+?>
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Edit and Delete Messages</title>
+    <title>Admin Panel</title>
+    <link rel="stylesheet" href="style.css">
     <style>
-        body {
-            font-family: Arial, sans-serif;
-            margin: 0;
-            padding: 20px;
+        .admin-options {
+            margin-top: 10px;
+            display: flex;
+            gap: 10px;
         }
-        .message {
-            background-color: #f9f9f9;
+        .admin-options form {
+            display: inline-flex;
+            gap: 5px;
+        }
+        .edit-input {
+            padding: 5px;
             border: 1px solid #ddd;
-            margin-bottom: 10px;
-            padding: 10px;
-            position: relative;
+            border-radius: 4px;
         }
-        .nickname {
-            font-weight: bold;
+        .btn-sm {
+            padding: 5px 10px;
+            font-size: 0.8rem;
         }
-        .time {
-            color: #888;
-            font-size: 0.8em;
+        .btn-delete {
+            background-color: #d9534f;
+            color: white;
         }
-        .options {
-            position: absolute;
-            top: 5px;
-            right: 10px;
-        }
-        input[type="text"] {
-            width: 200px;
+        .btn-edit {
+            background-color: #f0ad4e;
+            color: white;
         }
     </style>
 </head>
 <body>
-<?php
-error_reporting(E_ALL);
-ini_set('display_errors', 1);
-
-session_start();
-
-if (!isset($_SESSION["logged_in"]) || $_SESSION["logged_in"] !== true) {
-    die("Accesso non autorizzato.");
-}
-
-function getDBConnection() {
-    $servername = "tmhome.tplinkdns.com";
-    $username = "chatuser";
-    $password = "chatpsw";
-    $dbname = "chat";
-    $port = "11506";
-
-    $conn = new mysqli($servername, $username, $password, $dbname, $port);
-
-    if ($conn->connect_error) {
-        die("Connessione fallita: " . $conn->connect_error);
-    }
-
-    return $conn;
-}
-
-$conn = getDBConnection();
-
-if ($_SERVER["REQUEST_METHOD"] === "POST") {
-    if (isset($_POST["delete"])) {
-        $content = htmlspecialchars($_POST["content"], ENT_QUOTES, 'UTF-8');
-        $time = htmlspecialchars($_POST["time"], ENT_QUOTES, 'UTF-8');
-        $nickname = htmlspecialchars($_POST["nickname"], ENT_QUOTES, 'UTF-8');
-
-        $stmt = $conn->prepare("DELETE FROM chat1 WHERE content = ? AND time = ? AND nickname = ?");
-        $stmt->bind_param("sss", $content, $time, $nickname);
-
-        if ($stmt->execute()) {
-            echo "Messaggio eliminato correttamente.";
-        } else {
-            echo "Errore nell'eliminazione del messaggio: " . $stmt->error;
-        }
-
-        $stmt->close();
-    }
-
-    if (isset($_POST["edit"])) {
-        $content = htmlspecialchars($_POST["content"], ENT_QUOTES, 'UTF-8');
-        $time = htmlspecialchars($_POST["time"], ENT_QUOTES, 'UTF-8');
-        $nickname = htmlspecialchars($_POST["nickname"], ENT_QUOTES, 'UTF-8');
-        $new_content = htmlspecialchars($_POST["new_content"], ENT_QUOTES, 'UTF-8');
-
-        $stmt = $conn->prepare("UPDATE chat1 SET content = ? WHERE content = ? AND time = ? AND nickname = ?");
-        $stmt->bind_param("ssss", $new_content, $content, $time, $nickname);
-
-        if ($stmt->execute()) {
-            echo "Messaggio modificato correttamente.";
-        } else {
-            echo "Errore nella modifica del messaggio: " . $stmt->error;
-        }
-
-        $stmt->close();
-    }
-}
-
-$sql = "SELECT content, nickname, time FROM chat1 ORDER BY time DESC";
-$result = $conn->query($sql);
-
-if ($result === false) {
-    echo "Errore nella query: " . $conn->error;
-} else {
-    if ($result->num_rows > 0) {
-        while ($row = $result->fetch_assoc()) {
-            $content = htmlspecialchars($row["content"], ENT_QUOTES, 'UTF-8');
-            $nickname = htmlspecialchars($row["nickname"], ENT_QUOTES, 'UTF-8');
-            $time = htmlspecialchars($row["time"], ENT_QUOTES, 'UTF-8');
-
-            echo "<div class='message'>";
-            echo "<span class='nickname'>" . $nickname . ":</span> " . $content . "<br>";
-            echo "<span class='time'>" . $time . "</span>";
-            echo "<div class='options'>";
-            echo "<form method='POST' style='display:inline;'>
-                    <input type='hidden' name='content' value='$content'>
-                    <input type='hidden' name='nickname' value='$nickname'>
-                    <input type='hidden' name='time' value='$time'>
-                    <input type='submit' name='delete' value='Elimina'>
-                  </form>";
-            echo "<form method='POST' style='display:inline;'>
-                    <input type='hidden' name='content' value='$content'>
-                    <input type='hidden' name='nickname' value='$nickname'>
-                    <input type='hidden' name='time' value='$time'>
-                    <input type='text' name='new_content' value='$content'>
-                    <input type='submit' name='edit' value='Modifica'>
-                  </form>";
-            echo "</div>"; // close options
-            echo "</div>"; // close message
-        }
-    } else {
-        echo "Nessun messaggio presente.";
-    }
-}
-
-$conn->close();
-?>
+    <div class="container">
+        <div class="header">
+            <h1>Admin Panel</h1>
+            <a href="chat.php" class="btn btn-logout">Back to Chat</a>
+        </div>
+        <div class="chat-container">
+            <?php if ($message): ?>
+                <p class="success"><?php echo htmlspecialchars($message); ?></p>
+            <?php endif; ?>
+            
+            <div class="chat-messages">
+                <?php foreach ($messages as $msg): ?>
+                    <div class="message">
+                        <span class="nickname"><?php echo htmlspecialchars($msg['username']); ?>:</span>
+                        <span class="content"><?php echo htmlspecialchars($msg['content']); ?></span>
+                        <br>
+                        <span class="time"><?php echo $msg['timestamp']; ?></span>
+                        
+                        <div class="admin-options">
+                            <form method="POST" onsubmit="return confirm('Are you sure?');">
+                                <input type="hidden" name="id" value="<?php echo $msg['id']; ?>">
+                                <button type="submit" name="delete" class="btn btn-sm btn-delete">Delete</button>
+                            </form>
+                            
+                            <form method="POST">
+                                <input type="hidden" name="id" value="<?php echo $msg['id']; ?>">
+                                <input type="text" name="new_content" class="edit-input" value="<?php echo htmlspecialchars($msg['content']); ?>" required>
+                                <button type="submit" name="edit" class="btn btn-sm btn-edit">Edit</button>
+                            </form>
+                        </div>
+                    </div>
+                <?php endforeach; ?>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

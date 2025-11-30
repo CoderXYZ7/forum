@@ -10,12 +10,13 @@ $nickname = $_SESSION["username"];
 ?>
 
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Chat</title>
     <link rel="stylesheet" href="style.css">
-    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
-    <script src="chat.js"></script>
+    <script src="chat.js" defer></script>
 </head>
 <body>
     <div class="container">
@@ -25,12 +26,12 @@ $nickname = $_SESSION["username"];
         </div>
         <div class="chat-container">
             <div class="chat-messages">
-                <!-- I messaggi verranno caricati qui -->
+                <!-- Messages will be loaded here -->
             </div>
-            <div class="chat-input">
+            <div class="chat-input-area">
                 <form>
-                    <textarea id="content" name="content" placeholder="Scrivi un messaggio..." required></textarea>
-                    <button type="submit" class="btn btn-send">Invia</button>
+                    <textarea id="content" name="content" placeholder="Type a message..." required></textarea>
+                    <button type="submit" class="btn btn-send">Send</button>
                 </form>
             </div>
         </div>
